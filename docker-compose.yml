@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: seller-postgres
+    environment:
+      POSTGRES_DB: seller_db
+      POSTGRES_USER: seller_user
+      POSTGRES_PASSWORD: seller_pass
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seller_user -d seller_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  seller-ms:
+    build: .
+    container_name: seller-ms
+    ports:
+      - "8081:8080"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: seller_db
+      DB_USER: seller_user
+      DB_PASSWORD: seller_pass
+      SERVER_PORT: 8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
